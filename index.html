@@ -174,6 +174,18 @@ window.FIREBASE_CONFIG = {
 #qz #presBar button:not(.lime){background:rgba(255,255,255,.15)}
 #qz .pbauto{display:flex;align-items:center;gap:.35rem;font-size:.85rem;padding:0 .4rem}
 #qz .pbauto input{width:18px;height:18px}
+#qz #reacLayer{position:fixed;inset:0;pointer-events:none;z-index:100002;overflow:hidden}
+#qz .flo{position:absolute;bottom:-90px;display:flex;flex-direction:column;align-items:center;animation:floUp var(--d,4s) ease-out forwards}
+#qz .flo .e{font-size:clamp(2.4rem,4.5vw,4rem);line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+#qz .flo .n{font-size:.8rem;font-weight:700;color:#fff;background:rgba(0,0,0,.4);padding:.05rem .5rem;border-radius:999px;margin-top:.15rem;white-space:nowrap}
+@keyframes floUp{0%{transform:translate(0,0) scale(.5);opacity:0}10%{opacity:1;transform:translate(calc(var(--dx)*.2),-10vh) scale(1.15)}55%{transform:translate(var(--dx),-55vh) scale(1)}100%{transform:translate(calc(var(--dx)*-.4),-108vh) scale(.9);opacity:0}}
+#qz .reacbar{display:flex;justify-content:center;gap:.45rem;padding:.6rem .5rem calc(.6rem + env(safe-area-inset-bottom));background:rgba(0,0,0,.22)}
+#qz .reacbar.hide{display:none}
+#qz .reacbar button{font-size:1.75rem;background:rgba(255,255,255,.13)!important;padding:.32em .42em!important;border-radius:14px!important;line-height:1;transition:transform .1s}
+#qz .reacbar button:active{transform:scale(.9)}
+#qz .reacbar button.tapped{animation:tapb .35s}@keyframes tapb{50%{transform:scale(1.4)}}
+#qz .reacbar button.cool{opacity:.45}
+#qz .lflo{position:fixed;pointer-events:none;font-size:2.2rem;animation:lflo 1s ease-out forwards;z-index:100003}@keyframes lflo{to{transform:translateY(-150px) scale(1.5);opacity:0}}
 #qz .joinbox{max-width:380px;margin:0 auto;width:100%}
 #qz .joinbox input{text-align:center;font-size:1.3rem;margin-bottom:.6rem}
 </style>
@@ -248,13 +260,15 @@ window.FIREBASE_CONFIG = {
 <section id="vHost" class="hide">
   <div class="bar"><b>Quiz UL</b><span id="hTitle"></span><span class="sp"></span>
     <span id="hCodeSmall" style="font-weight:800;letter-spacing:.1em"></span>
+    <button id="hReac" class="ghost sm" style="color:#fff;border-color:#fff" title="Permitir que los jugadores manden reacciones">😊 Reacciones: sí</button>
     <button id="hPres" class="lime sm" title="Pantalla completa solo con el juego (tecla P)">📺 Modo presentación</button>
     <button id="hSound" class="sndBtn ghost sm" style="color:#fff;border-color:#fff">🔊</button>
     <button id="hExit" class="ghost sm" style="color:#fff;border-color:#fff">Salir</button></div>
   <div class="stage"><div class="wrap" id="hStage"></div></div>
+  <div id="reacLayer"></div>
   <div id="presBar"><button class="lime sm" id="pbNext">▶ Siguiente <small>(espacio)</small></button>
     <label class="pbauto"><input type="checkbox" id="pbAuto"> Avance automático</label>
-    <button class="sndBtn sm">🔊</button><button class="sm" id="pbExit">✕ Salir de presentación</button></div>
+    <button class="sm" id="pbReac" title="Reacciones">😊</button><button class="sndBtn sm">🔊</button><button class="sm" id="pbExit">✕ Salir de presentación</button></div>
 </section>
 
 <!-- ============ JUGADOR ============ -->
@@ -262,6 +276,7 @@ window.FIREBASE_CONFIG = {
   <div class="pl" id="pBox">
     <div class="top"><span id="pName"></span><span><span id="pScore">0</span><button class="sndBtn sm" style="background:rgba(255,255,255,.15);margin-left:.7rem">🔊</button><button id="pLeave" class="sm" style="background:rgba(255,255,255,.15);margin-left:.7rem">Salir</button></span></div>
     <div id="pStage" class="body"></div>
+    <div id="pReac" class="reacbar hide"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="😂">😂</button><button data-e="😮">😮</button><button data-e="❤️">❤️</button><button data-e="🎉">🎉</button></div>
   </div>
 </section>
 
@@ -491,6 +506,7 @@ const sT=()=>{const c=AU.on&&ac();return c?c.currentTime+.01:null};
 const SFX={
   tap(){const t=sT();if(t==null)return;const g=vg(t,.003,.25,.12,AU.sfx);const o=AU.ctx.createOscillator();o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1100,t+.08);o.connect(g);o.start(t);o.stop(t+.15)},
   join(){const t=sT();if(t==null)return;const n=[72,74,76,79,81,84,86,88][Math.floor(Math.random()*8)];V.bell(mf(n),t,.12,.9,AU.sfx);V.pluck(mf(n+12),t+.06,.08,.3,AU.sfx)},
+  pop(){const t=sT();if(t==null)return;const g=vg(t,.003,.12,.1,AU.sfx);const o=AU.ctx.createOscillator();o.type="sine";o.frequency.setValueAtTime(900+Math.random()*500,t);o.frequency.exponentialRampToValueAtTime(380,t+.09);o.connect(g);o.start(t);o.stop(t+.14)},
   blip(){const t=sT();if(t==null)return;V.pluck(mf(91+Math.floor(Math.random()*3)*2),t,.035,.12,AU.sfx)},
   tick(left){const t=sT();if(t==null)return;V.pluck(mf(left<=3?84:79),t,.13,.09,AU.sfx);V.noise(t,.02,.08,"highpass",3000,1,AU.sfx)},
   count(n){const t=sT();if(t==null)return;V.kick(t,.55,AU.sfx);V.bell(mf(n?67:79),t,.15,.8,AU.sfx);
@@ -558,9 +574,31 @@ async function hostCreate(quiz){
 }
 function clearTimers(){H.timers.forEach(clearTimeout);H.timers=[]}
 const later=(fn,ms)=>H.timers.push(setTimeout(fn,ms));
-function detachHost(){clearInterval(H.tick);clearTimers();if(H.ansOff){H.ansOff();H.ansOff=null}if(H.code)R(H.code+"/players").off()}
+function detachHost(){clearInterval(H.tick);clearTimers();if(H.ansOff){H.ansOff();H.ansOff=null}if(H.code)R(H.code+"/players").off();if(H.reacUnsub){H.reacUnsub();H.reacUnsub=null}$("reacLayer").innerHTML=""}
+/* ---------- Reacciones de los jugadores ---------- */
+const REAC=["👏","🔥","😂","😮","❤️","🎉"];
+let reacPopAt=0;
+function attachReac(){
+  const ref=R(H.code+"/reac");let first=true;const seen=new Set();let del=[],delT=null;
+  const flush=()=>{delT=null;if(!del.length||!H.code)return;const u={};del.forEach(k=>u[k]=null);del=[];R(H.code+"/reac").update(u)};
+  const cb=s=>{const v=s.val()||{};
+    for(const [k,r] of Object.entries(v)){if(seen.has(k))continue;seen.add(k);del.push(k);if(!first&&!H.reacOff)showReac(r)}
+    first=false;if(del.length&&!delT)delT=setTimeout(flush,2000)};
+  ref.on("value",cb);H.reacUnsub=()=>{ref.off("value",cb);clearTimeout(delT);flush()};
+  const oref=R(H.code+"/reacOff"),ocb=s=>{H.reacOff=!!s.val();const t=H.reacOff?"😶 Reacciones: no":"😊 Reacciones: sí";$("hReac").textContent=t;$("pbReac").textContent=H.reacOff?"😶":"😊"};
+  oref.on("value",ocb);const u0=H.reacUnsub;H.reacUnsub=()=>{u0();oref.off("value",ocb)};
+}
+function showReac(r){
+  if(!r||!REAC.includes(r.e))return;const L=$("reacLayer");if(L.childElementCount>45)return;
+  const d=document.createElement("div");d.className="flo";
+  d.style.left=(4+Math.random()*88)+"%";d.style.setProperty("--dx",((Math.random()-.5)*160)+"px");d.style.setProperty("--d",(3.6+Math.random()*1.6)+"s");
+  d.innerHTML=`<span class="e">${r.e}</span>${r.n?`<span class="n">${esc(String(r.n).slice(0,18))}</span>`:""}`;
+  d.addEventListener("animationend",()=>d.remove());L.appendChild(d);
+  const t=Date.now();if(t-reacPopAt>140){reacPopAt=t;SFX.pop()}
+}
+const toggleReac=()=>{if(H.code)R(H.code+"/reacOff").set(!H.reacOff)};
 function attachHost(){
-  $("hTitle").textContent=H.quiz.title;$("hCodeSmall").textContent=H.code;show("vHost");
+  $("hTitle").textContent=H.quiz.title;$("hCodeSmall").textContent=H.code;show("vHost");H.reacOff=false;attachReac();
   R(H.code+"/players").on("value",s=>{
     H.players=s.val()||{};const ids=Object.keys(H.players);
     if(H.seen&&H.state?.phase==="lobby"&&ids.some(id=>!H.seen.has(id)))SFX.join();
@@ -757,6 +795,7 @@ function setPres(on){
 function showPresBar(){$("qz").classList.add("mouse");clearTimeout(PRES.mt);PRES.mt=setTimeout(()=>$("qz").classList.remove("mouse"),2500)}
 document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&PRES.on)setPres(false)});
 $("hPres").onclick=()=>setPres(true);
+$("hReac").onclick=toggleReac;$("pbReac").onclick=toggleReac;
 $("pbExit").onclick=()=>setPres(false);
 $("pbNext").onclick=hostAdvance;
 $("pbAuto").checked=PRES.auto;
@@ -808,10 +847,24 @@ function enterPlay(code,id,quiz){
     if(st&&st.phase==="question"&&pAnsweredIdx!==st.idx)
       R(`${code}/answers/${st.idx}/${id}`).once("value").then(a=>{if(a.exists()&&P.state&&P.state.idx===st.idx){pAnsweredIdx=st.idx;pAnsT=a.val().t;renderPlay()}});
     renderPlay()};
-  meRef.on("value",mcb);stRef.on("value",scb);
-  P.offs.push(()=>meRef.off("value",mcb),()=>stRef.off("value",scb));
+  const oRef=R(`${code}/reacOff`),ocb=s=>{P.reacOff=!!s.val();updReacBar()};
+  meRef.on("value",mcb);stRef.on("value",scb);oRef.on("value",ocb);
+  P.offs.push(()=>meRef.off("value",mcb),()=>stRef.off("value",scb),()=>oRef.off("value",ocb),()=>$("pReac").classList.add("hide"));
 }
-let pTick=null,pAnsweredIdx=-1,pAnsT=null;
+let pTick=null,pAnsweredIdx=-1,pAnsT=null,lastReac=0;
+function updReacBar(){
+  const st=P.state,ok=!!(st&&P.me&&!P.reacOff&&(["lobby","reveal","board","end"].includes(st.phase)||(st.phase==="question"&&pAnsweredIdx===st.idx)));
+  $("pReac").classList.toggle("hide",!ok);
+}
+$("pReac").onclick=e=>{
+  const b=e.target.closest("[data-e]");if(!b||!P.code||P.reacOff)return;
+  const t=Date.now();if(t-lastReac<700){retrigger(b,"shake");return}lastReac=t;
+  retrigger(b,"tapped");buzz(15);
+  const r=b.getBoundingClientRect(),f=document.createElement("div");f.className="lflo";f.textContent=b.dataset.e;
+  f.style.left=(r.left+r.width/2-18)+"px";f.style.top=(r.top-10)+"px";f.addEventListener("animationend",()=>f.remove());$("qz").appendChild(f);
+  $("pReac").querySelectorAll("button").forEach(x=>x.classList.add("cool"));setTimeout(()=>$("pReac").querySelectorAll("button").forEach(x=>x.classList.remove("cool")),700);
+  R(`${P.code}/reac/${rid(10)}`).set({e:b.dataset.e,n:(P.me&&P.me.name||"").slice(0,18),t:TS()});
+};
 $("pLeave").onclick=()=>{
   if(!confirm("¿Salir del juego?"))return;
   const {code,id}=P;P.offs.forEach(f=>f());P.offs=[];clearInterval(pTick);music(null);
@@ -828,7 +881,7 @@ async function autoRejoin(){
   }catch(e){}
 }
 function renderPlay(){
-  const st=P.state,S=$("pStage"),me=P.me,box=$("pBox");if(!st||!me)return;
+  const st=P.state,S=$("pStage"),me=P.me,box=$("pBox");updReacBar();if(!st||!me)return;
   const ready=me.lastIdx===st.idx;
   const key=st.phase+":"+st.idx+":"+(st.phase==="question"&&pAnsweredIdx===st.idx?"a":"")+(["reveal","board"].includes(st.phase)?(ready?"r":"w"):"");
   if(S.dataset.key===key)return;S.dataset.key=key;clearInterval(pTick);
