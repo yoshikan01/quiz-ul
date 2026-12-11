@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Quiz UL · Biblioteca</title>
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAEdCaGvAL1MxfiC2pgJwCCPrq62dzK1rw",
+  authDomain: "w-d5a75.firebaseapp.com",
+  databaseURL: "https://w-d5a75-default-rtdb.firebaseio.com",
+  projectId: "w-d5a75",
+  storageBucket: "w-d5a75.firebasestorage.app",
+  messagingSenderId: "691251722390",
+  appId: "1:691251722390:web:3c87a69a8f9e20eeeb2ab7"
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+#qz{--navy:#1C2B3A;--navy2:#243a4f;--lime:#E0FC00;--ink:#1C2B3A;--bg:#f3f5f2;--c0:#E5484D;--c1:#2F7CE8;--c2:#B5CC00;--c3:#8E5CD9;
+  position:fixed;inset:0;z-index:99999;overflow:auto;background:var(--bg);color:var(--ink);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#qz *{box-sizing:border-box}
+#qz h1,#qz h2,#qz h3{margin:.2em 0 .4em;line-height:1.15}
+#qz button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:.65em 1.1em;background:var(--navy);color:#fff;font-weight:600}
+#qz button:disabled{opacity:.45;cursor:default}
+#qz button.lime{background:var(--lime);color:var(--navy)}
+#qz button.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+#qz button.sm{padding:.35em .7em;font-size:.85rem}
+#qz input,#qz select,#qz textarea{font:inherit;padding:.6em .7em;border:2px solid #cfd6cf;border-radius:10px;background:#fff;color:var(--ink);width:100%}
+#qz input:focus,#qz textarea:focus{outline:none;border-color:var(--navy)}
+#qz .bar{display:flex;align-items:center;gap:.8rem;padding:.7rem 1.2rem;background:var(--navy);color:#fff}
+#qz .bar b{color:var(--lime);font-size:1.2rem;letter-spacing:.02em}
+#qz .bar .sp{flex:1}
+#qz .wrap{max-width:1100px;margin:0 auto;padding:1.2rem}
+#qz .card{background:#fff;border-radius:16px;padding:1.2rem;box-shadow:0 2px 10px rgba(28,43,58,.08);margin-bottom:1rem}
+#qz .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+#qz .grow{flex:1}
+#qz .muted{color:#66707a}
+#qz .hide{display:none!important}
+#qz .center{text-align:center}
+#qz .err{background:#fde8e8;color:#8a1c1c;padding:.8rem 1rem;border-radius:10px;margin:.6rem 0}
+/* home */
+#qz .hero{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:760px){#qz .hero{grid-template-columns:1fr}}
+#qz .bigcode{font:800 2.2rem/1 ui-monospace,Consolas,monospace;letter-spacing:.25em;text-align:center;text-transform:uppercase}
+#qz .qlist .it{display:flex;align-items:center;gap:.6rem;padding:.6rem;border-bottom:1px solid #eee}
+/* editor */
+#qz .qed{border:2px solid #e5e9e5;border-radius:12px;padding:.8rem;margin:.7rem 0}
+#qz .opts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem}
+#qz .opt{display:flex;align-items:center;gap:.4rem;border-radius:10px;padding:.35rem;color:#fff}
+#qz .opt input[type=text]{border:0}
+#qz .opt label{display:flex;align-items:center;gap:.2rem;font-size:.8rem;white-space:nowrap}
+#qz .opt input[type=checkbox]{width:20px;height:20px}
+/* colors & shapes */
+#qz .k0{background:var(--c0)}#qz .k1{background:var(--c1)}#qz .k2{background:var(--c2)}#qz .k3{background:var(--c3)}
+#qz .shape{width:1.6em;height:1.6em;flex:none;fill:#fff}
+/* host stage */
+#qz .stage{min-height:calc(100vh - 56px);display:flex;flex-direction:column;background:var(--navy);color:#fff}
+#qz .stage .wrap{flex:1;display:flex;flex-direction:column;width:100%}
+#qz .lobby{display:grid;grid-template-columns:auto 1fr;gap:1.5rem;align-items:center}
+@media(max-width:760px){#qz .lobby{grid-template-columns:1fr}}
+#qz .codebox{background:#fff;color:var(--navy);border-radius:16px;padding:1rem 1.4rem;text-align:center}
+#qz .codebox .c{font:900 3.6rem/1 ui-monospace,Consolas,monospace;letter-spacing:.15em}
+#qz #qr{display:inline-block;background:#fff;padding:8px;border-radius:8px;margin-top:.5rem}
+#qz .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+#qz .chip{background:rgba(255,255,255,.12);padding:.4rem .8rem;border-radius:999px;font-weight:600;animation:pop .3s}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+#qz .qtitle{background:#fff;color:var(--navy);border-radius:14px;padding:1rem 1.4rem;font-size:clamp(1.3rem,3vw,2.2rem);font-weight:800;text-align:center}
+#qz .mid{flex:1;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0}
+#qz .timer{width:110px;height:110px;border-radius:50%;background:var(--lime);color:var(--navy);display:flex;align-items:center;justify-content:center;font:900 2.6rem/1 system-ui}
+#qz .cnt{text-align:center;font-weight:700}#qz .cnt b{display:block;font-size:2.4rem}
+#qz .agrid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+#qz .ans{display:flex;align-items:center;gap:.8rem;padding:1rem 1.2rem;border-radius:12px;font-size:clamp(1rem,2.2vw,1.5rem);font-weight:700;color:#fff;min-height:80px;transition:opacity .3s}
+#qz .ans.dim{opacity:.28}
+#qz .ans .ok{margin-left:auto;font-size:1.6rem}
+#qz .dist{display:flex;align-items:flex-end;justify-content:center;gap:1.2rem;height:200px;margin:1rem 0}
+#qz .dcol{width:80px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+#qz .dcol .b{width:100%;border-radius:8px 8px 0 0;min-height:6px;transition:height .6s}
+#qz .dcol .n{font-weight:800;font-size:1.3rem;margin-bottom:.2rem}
+#qz .board{max-width:700px;margin:1rem auto;width:100%}
+#qz .brow{display:flex;align-items:center;gap:1rem;background:#fff;color:var(--navy);border-radius:12px;padding:.8rem 1.2rem;margin:.5rem 0;font-size:1.3rem;font-weight:700;animation:pop .4s both}
+#qz .brow .sp{flex:1}#qz .brow small{color:#2a8a2a;font-weight:700;font-size:.85rem}
+#qz .podium{display:flex;align-items:flex-end;justify-content:center;gap:1rem;margin:1.5rem 0}
+#qz .pod{width:min(30%,200px);text-align:center}
+#qz .pod .blk{background:var(--lime);color:var(--navy);border-radius:12px 12px 0 0;display:flex;align-items:flex-start;justify-content:center;font:900 3rem/1.4 system-ui}
+#qz .pod .nm{font-weight:800;font-size:1.2rem;margin-bottom:.3rem;overflow-wrap:anywhere}
+#qz table{border-collapse:collapse;width:100%;color:var(--navy);background:#fff;border-radius:12px;overflow:hidden}
+#qz th,#qz td{padding:.45rem .6rem;border-bottom:1px solid #eee;text-align:left}
+#qz th{background:#e9eee9}
+/* player */
+#qz .pl{min-height:100vh;display:flex;flex-direction:column;background:var(--navy);color:#fff}
+#qz .pl .top{display:flex;justify-content:space-between;padding:.7rem 1rem;font-weight:700;background:rgba(0,0,0,.2)}
+#qz .pl .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1rem;text-align:center}
+#qz .pgrid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:.7rem;padding:.7rem}
+#qz .pbtn{border-radius:14px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;color:#fff!important;font-size:1rem!important;min-height:120px}
+#qz .pbtn .shape{width:3.2em;height:3.2em}
+#qz .pq{padding:.6rem 1rem;font-weight:700;text-align:center}
+#qz .big{font-size:2.2rem;font-weight:900}
+#qz .res-ok{background:#1f9d55!important}#qz .res-no{background:#c53030!important}
+#qz .joinbox{max-width:380px;margin:0 auto;width:100%}
+#qz .joinbox input{text-align:center;font-size:1.3rem;margin-bottom:.6rem}
+</style>
+</head>
+<body>
+<div id="qz">
+
+<!-- ============ INICIO ============ -->
+<section id="vHome">
+  <div class="bar"><b>Quiz UL</b><span class="muted" style="color:#c9d3dc">Biblioteca Universidad de la Libertad</span></div>
+  <div class="wrap">
+    <div id="fbErr" class="err hide"></div>
+    <div id="resumeBox" class="card hide" style="border:3px solid var(--lime)"></div>
+    <div class="hero">
+      <div class="card">
+        <h2>Unirme a un juego</h2>
+        <p class="muted">Escribe el código que aparece en la pantalla.</p>
+        <input id="jCode" class="bigcode" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
+        <div style="height:.6rem"></div>
+        <input id="jName" maxlength="18" placeholder="Tu nombre o apodo" autocomplete="off">
+        <div style="height:.6rem"></div>
+        <button id="jBtn" class="lime" style="width:100%">Entrar</button>
+        <div id="jErr" class="err hide"></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2 class="grow">Mis cuestionarios</h2><button id="newQuiz" class="sm">+ Nuevo</button></div>
+        <div id="qList" class="qlist"></div>
+        <div class="row" style="margin-top:.8rem">
+          <button id="impBtn" class="ghost sm">Importar JSON</button>
+          <input id="impFile" type="file" accept=".json,application/json" class="hide">
+        </div>
+        <div id="bankStatus" class="muted" style="font-size:.8rem;margin-top:.6rem"></div>
+      </div>
+    </div>
+    <div class="card hide" id="recentCard"><h2>Salas recientes</h2><div id="recentList" class="qlist"></div></div>
+  </div>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<section id="vEdit" class="hide">
+  <div class="bar"><b>Quiz UL</b><span>Editor</span><span class="sp"></span>
+    <button id="edBack" class="ghost sm" style="color:#fff;border-color:#fff">← Volver</button>
+    <button id="edSave" class="lime sm">Guardar</button></div>
+  <div class="wrap">
+    <div class="card">
+      <input id="edTitle" placeholder="Título del cuestionario" style="font-size:1.3rem;font-weight:700">
+    </div>
+    <div id="edQs"></div>
+    <div class="row"><button id="edAdd">+ Pregunta</button><button id="edAddTF" class="ghost">+ Verdadero/Falso</button>
+      <span class="sp grow"></span><button id="edExport" class="ghost sm">Exportar JSON</button></div>
+    <div id="edErr" class="err hide"></div>
+  </div>
+</section>
+
+<!-- ============ ANFITRIÓN ============ -->
+<section id="vHost" class="hide">
+  <div class="bar"><b>Quiz UL</b><span id="hTitle"></span><span class="sp"></span>
+    <span id="hCodeSmall" style="font-weight:800;letter-spacing:.1em"></span>
+    <button id="hSound" class="ghost sm" style="color:#fff;border-color:#fff">🔊</button>
+    <button id="hExit" class="ghost sm" style="color:#fff;border-color:#fff">Salir</button></div>
+  <div class="stage"><div class="wrap" id="hStage"></div></div>
+</section>
+
+<!-- ============ JUGADOR ============ -->
+<section id="vPlay" class="hide">
+  <div class="pl">
+    <div class="top"><span id="pName"></span><span><span id="pScore">0</span><button id="pLeave" class="sm" style="background:rgba(255,255,255,.15);margin-left:.7rem">Salir</button></span></div>
+    <div id="pStage" class="body"></div>
+  </div>
+</section>
+
+</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rid=(n=8,a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789")=>{let s="";for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+const ROOT="quiz_salas";
+const SH=[ '<svg class="shape" viewBox="0 0 24 24"><path d="M12 3 22 20H2z"/></svg>',
+           '<svg class="shape" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z"/></svg>',
+           '<svg class="shape" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>',
+           '<svg class="shape" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>'];
+const show=id=>{["vHome","vEdit","vHost","vPlay"].forEach(v=>$(v).classList.toggle("hide",v!==id));$("qz").scrollTop=0};
+
+/* ---------- Firebase ---------- */
+let db=null, offset=0;
+try{
+  if(typeof firebase==="undefined") throw new Error("No cargó la librería de Firebase (www.gstatic.com). Revisa la conexión o si la red la bloquea.");
+  if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+  db=firebase.database();
+  db.ref(".info/serverTimeOffset").on("value",s=>{offset=s.val()||0});
+}catch(e){ $("fbErr").textContent="Sin conexión en línea: "+e.message; $("fbErr").classList.remove("hide"); }
+const TS=()=>firebase.database.ServerValue.TIMESTAMP;
+const now=()=>Date.now()+offset;
+const R=p=>db.ref(ROOT+"/"+p);
+
+/* ---------- Cuestionarios (guardados en este navegador) ---------- */
+const SAMPLE={id:"ejemplo",title:"Conoce tu biblioteca",questions:[
+ {q:"¿Qué sistema de clasificación usa la Biblioteca UL para ordenar sus libros?",o:["Dewey","Library of Congress","Alfabético por autor","Por color de portada"],c:[0],t:20,p:1},
+ {q:"¿Qué es un ISBN?",o:["Un tipo de papel","El número de estante","Un identificador único de libros","Un formato de PDF"],c:[2],t:20,p:1},
+ {q:"MARC21 es un formato para registros bibliográficos.",o:["Verdadero","Falso"],c:[0],t:15,p:1},
+ {q:"¿Cómo se llama la bibliotecaria virtual que responde en el catálogo?",o:["Siri","ULi","Alexa","Koha"],c:[1],t:20,p:1},
+ {q:"En la clasificación Dewey, ¿a qué clase pertenece la Economía (330)?",o:["500 Ciencias naturales","800 Literatura","100 Filosofía","300 Ciencias sociales"],c:[3],t:25,p:2}
+]};
+let quizzes=ls.get("quizul_quizzes",null);
+if(!quizzes){quizzes=[SAMPLE];ls.set("quizul_quizzes",quizzes)}
+const saveLocal=()=>ls.set("quizul_quizzes",quizzes);
+const BANK="quiz_bancos";
+const bankStatus=(m,bad)=>{const e=$("bankStatus");e.textContent=m;e.style.color=bad?"#a33":""};
+function bankErr(e){bankStatus(/permission/i.test(String(e&&e.message||e))?"⚠ Falta publicar la regla quiz_bancos en Firebase. Por ahora se guardan solo en este navegador.":"⚠ Sin conexión: se guardan solo en este navegador.",true)}
+function putQuiz(q){q.updated=Date.now();const i=quizzes.findIndex(x=>x.id===q.id);if(i>=0)quizzes[i]=q;else quizzes.unshift(q);saveLocal();
+  if(db)db.ref(BANK+"/"+q.id).set(q).catch(bankErr)}
+function delQuiz(id){quizzes=quizzes.filter(q=>q.id!==id);saveLocal();if(db)db.ref(BANK+"/"+id).remove().catch(bankErr)}
+function startBank(){
+  if(!db)return bankStatus("⚠ Sin conexión: se guardan solo en este navegador.",true);
+  bankStatus("Conectando con el banco en línea…");
+  db.ref(BANK).on("value",async s=>{
+    const remote=s.val()||{};
+    if(!ls.get("quizul_synced",false)){ // primera vez: sube lo que había en este navegador
+      const up=quizzes.filter(q=>!remote[q.id]);
+      try{for(const q of up)await db.ref(BANK+"/"+q.id).set(q);ls.set("quizul_synced",true)}catch(e){return bankErr(e)}
+      if(up.length)return;
+    }
+    quizzes=Object.values(remote).map(normQuiz).sort((a,b)=>(b.updated||0)-(a.updated||0));saveLocal();
+    bankStatus("☁ Guardados en línea: disponibles desde cualquier computadora.");renderList();
+  },bankErr);
+}
+
+function renderRecent(){
+  const r=ls.get("quizul_recent",[]);$("recentCard").classList.toggle("hide",!r.length||!db);
+  $("recentList").innerHTML=r.map(x=>`<div class="it"><div class="grow"><b>${esc(x.title)}</b><div class="muted" style="font-size:.85rem">Sala ${esc(x.code)} · ${new Date(x.at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"})}</div></div><button class="ghost sm" data-rep="${esc(x.code)}">Reporte PDF</button></div>`).join("");
+}
+function renderList(){
+  renderRecent();
+  $("qList").innerHTML=quizzes.length?quizzes.map(q=>`<div class="it"><div class="grow"><b>${esc(q.title||"Sin título")}</b><div class="muted" style="font-size:.85rem">${q.questions.length} preguntas</div></div>
+   <button class="lime sm" data-play="${q.id}" ${db?"":"disabled"}>Jugar</button><button class="ghost sm" data-edit="${q.id}">Editar</button><button class="ghost sm" data-del="${q.id}" title="Eliminar">✕</button></div>`).join(""):'<p class="muted">Aún no hay cuestionarios.</p>';
+}
+$("qList").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.play) hostCreate(quizzes.find(q=>q.id===b.dataset.play));
+  if(b.dataset.edit) openEditor(quizzes.find(q=>q.id===b.dataset.edit));
+  if(b.dataset.del && confirm("¿Eliminar este cuestionario? Se borra para todas las computadoras.")){delQuiz(b.dataset.del);renderList()}
+};
+$("newQuiz").onclick=()=>openEditor(null);
+$("recentList").onclick=async e=>{
+  const b=e.target.closest("[data-rep]");if(!b)return;b.disabled=true;
+  try{const room=(await R(b.dataset.rep).once("value")).val();if(!room)alert("Esa sala ya no existe en Firebase.");else pdfReport(room,b.dataset.rep)}
+  catch(err){alert("No se pudo generar: "+err.message)}finally{b.disabled=false}
+};
+$("impBtn").onclick=()=>$("impFile").click();
+$("impFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const q=JSON.parse(await f.text());if(!Array.isArray(q.questions))throw 0;q.id=rid(8);putQuiz(normQuiz(q));renderList()}
+  catch(_){alert("El archivo no es un cuestionario válido.")}
+  e.target.value="";
+};
+
+/* ---------- Editor ---------- */
+let edQuiz=null;
+function openEditor(q){
+  edQuiz=q?JSON.parse(JSON.stringify(q)):{id:rid(8),title:"",questions:[]};
+  if(!edQuiz.questions.length) edQuiz.questions.push(blankQ());
+  $("edTitle").value=edQuiz.title;renderEd();$("edErr").classList.add("hide");show("vEdit");
+}
+const blankQ=()=>({q:"",o:["","","",""],c:[0],t:20,p:1});
+function renderEd(){
+  $("edQs").innerHTML=edQuiz.questions.map((q,i)=>`<div class="qed" data-i="${i}">
+    <div class="row"><b>${i+1}.</b><input class="grow" data-f="q" value="${esc(q.q)}" placeholder="Escribe la pregunta" style="flex:1;width:auto">
+      <select data-f="t" style="width:auto" title="Tiempo">${[5,10,15,20,30,45,60,90,120].map(s=>`<option value="${s}" ${+q.t===s?"selected":""}>${s} s</option>`).join("")}</select>
+      <select data-f="p" style="width:auto" title="Puntos"><option value="1" ${q.p==1?"selected":""}>Puntos normales</option><option value="2" ${q.p==2?"selected":""}>Doble puntos</option><option value="0" ${q.p==0?"selected":""}>Sin puntos</option></select>
+      <button class="ghost sm" data-act="up" title="Subir">↑</button><button class="ghost sm" data-act="dup" title="Duplicar">⧉</button><button class="ghost sm" data-act="del" title="Eliminar">✕</button></div>
+    <div class="opts">${q.o.map((o,j)=>`<div class="opt k${j}">${SH[j]}<input type="text" data-o="${j}" value="${esc(o)}" placeholder="Respuesta ${j+1}${j>1?" (opcional)":""}"><label><input type="checkbox" data-c="${j}" ${q.c.includes(j)?"checked":""}>Correcta</label></div>`).join("")}</div>
+  </div>`).join("");
+}
+function edInput(e){
+  const box=e.target.closest(".qed");if(!box)return;const q=edQuiz.questions[+box.dataset.i];
+  if(e.target.dataset.f==="q")q.q=e.target.value;
+  if(e.target.dataset.f==="t")q.t=+e.target.value;
+  if(e.target.dataset.f==="p")q.p=+e.target.value;
+  if(e.target.dataset.o!=null)q.o[+e.target.dataset.o]=e.target.value;
+  if(e.target.dataset.c!=null){const j=+e.target.dataset.c;q.c=e.target.checked?[...new Set([...q.c,j])].sort():q.c.filter(x=>x!==j)}
+}
+$("edQs").addEventListener("input",edInput);
+$("edQs").addEventListener("change",e=>{if(e.target.tagName==="SELECT"||e.target.type==="checkbox")edInput(e)});
+$("edQs").onclick=e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;const i=+b.closest(".qed").dataset.i,qs=edQuiz.questions;
+  if(b.dataset.act==="del"){qs.splice(i,1);if(!qs.length)qs.push(blankQ())}
+  if(b.dataset.act==="dup")qs.splice(i+1,0,JSON.parse(JSON.stringify(qs[i])));
+  if(b.dataset.act==="up"&&i>0)[qs[i-1],qs[i]]=[qs[i],qs[i-1]];
+  renderEd();
+};
+$("edAdd").onclick=()=>{edQuiz.questions.push(blankQ());renderEd()};
+$("edAddTF").onclick=()=>{edQuiz.questions.push({q:"",o:["Verdadero","Falso"],c:[0],t:15,p:1,tf:1});renderEd()};
+$("edBack").onclick=()=>{renderList();show("vHome")};
+function cleanQuiz(q){
+  const out={id:q.id,title:q.title.trim()||"Sin título",questions:[]};const errs=[];
+  q.questions.forEach((x,i)=>{
+    const o=x.o.map(s=>String(s).trim());const keep=o.map((s,j)=>s?j:-1).filter(j=>j>=0);
+    if(!x.q.trim()&&!keep.length)return;
+    if(!x.q.trim())errs.push(`Pregunta ${i+1}: falta el texto.`);
+    if(keep.length<2)errs.push(`Pregunta ${i+1}: necesita al menos 2 respuestas.`);
+    const c=x.c.filter(j=>o[j]);if(!c.length)errs.push(`Pregunta ${i+1}: marca al menos una respuesta correcta.`);
+    // compacta opciones vacías conservando cuáles son correctas
+    out.questions.push({q:x.q.trim(),o:keep.map(j=>o[j]),c:keep.map((j,k)=>c.includes(j)?k:-1).filter(k=>k>=0),t:+x.t||20,p:x.p==null?1:+x.p});
+  });
+  if(!out.questions.length)errs.push("Agrega al menos una pregunta.");
+  return {quiz:out,errs};
+}
+$("edSave").onclick=()=>{
+  edQuiz.title=$("edTitle").value;const {quiz,errs}=cleanQuiz(edQuiz);
+  if(errs.length){$("edErr").innerHTML=errs.map(esc).join("<br>");$("edErr").classList.remove("hide");return}
+  putQuiz(quiz);renderList();show("vHome");
+};
+$("edExport").onclick=()=>{
+  edQuiz.title=$("edTitle").value;const {quiz}=cleanQuiz(edQuiz);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(quiz,null,2)],{type:"application/json"}));
+  a.download=(quiz.title||"quiz").replace(/[^\w\- áéíóúñ]/gi,"").trim()+".json";a.click();
+};
+
+/* ---------- Sonido (solo anfitrión) ---------- */
+let sound=true,actx=null;
+function beep(f=660,d=.08,type="sine",v=.08){if(!sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.stop(actx.currentTime+d)}catch(e){}}
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,"triangle",.1),i*130));
+$("hSound").onclick=()=>{sound=!sound;$("hSound").textContent=sound?"🔊":"🔇"};
+
+/* ---------- Puntaje ---------- */
+function scoreFor(q,t,correct,streak){
+  if(!correct||!q.p)return 0;
+  const lim=q.t*1000,frac=Math.min(Math.max(t/lim,0),1);
+  const base=Math.round(1000*(1-frac/2));
+  const bonus=streak>=2?Math.min(streak-1,5)*100:0;
+  return base*q.p+bonus;
+}
+const isCorrect=(q,a)=>a!=null&&q.c.includes(a);
+const arr=v=>Array.isArray(v)?v:v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]):[];
+const normQuiz=q=>({...q,questions:arr(q.questions).map(x=>({...x,o:arr(x.o),c:arr(x.c).map(Number)}))});
+
+/* ======================================================
+   ANFITRIÓN
+   ====================================================== */
+const H={code:null,quiz:null,players:{},state:null,tick:null,ansOff:null,answers:{},prevScores:{}};
+async function hostCreate(quiz){
+  if(!db)return;
+  detachHost();
+  let code;for(let k=0;k<8;k++){code=rid(5);const s=await R(code).once("value");if(!s.exists())break}
+  Object.assign(H,{code,quiz,players:{},answers:{},revealing:false});
+  await R(code).set({created:TS(),quiz,state:{phase:"lobby",idx:-1}});
+  ls.set("quizul_host",{code,title:quiz.title,at:Date.now()});
+  const r=ls.get("quizul_recent",[]).filter(x=>x.code!==code);r.unshift({code,title:quiz.title,at:Date.now()});ls.set("quizul_recent",r.slice(0,15));
+  attachHost();setState({phase:"lobby",idx:-1});
+}
+function detachHost(){clearInterval(H.tick);if(H.ansOff){H.ansOff();H.ansOff=null}if(H.code)R(H.code+"/players").off()}
+function attachHost(){
+  $("hTitle").textContent=H.quiz.title;$("hCodeSmall").textContent=H.code;show("vHost");
+  R(H.code+"/players").on("value",s=>{H.players=s.val()||{};if(H.state?.phase==="lobby")renderLobby()});
+}
+async function hostResume(code){
+  const room=(await R(code).once("value")).val();
+  if(!room||room.state?.phase==="closed"){ls.set("quizul_host",null);$("resumeBox").classList.add("hide");return alert("Esa sala ya no está disponible.")}
+  detachHost();
+  const st=room.state;
+  Object.assign(H,{code,quiz:normQuiz(room.quiz),players:room.players||{},answers:{},revealing:false,state:st});
+  if(st.phase==="reveal")H.answers=(await R(`${code}/answers/${st.idx}`).once("value")).val()||{};
+  attachHost();renderHost();
+}
+async function checkResume(){
+  const box=$("resumeBox");box.classList.add("hide");const h=ls.get("quizul_host",null);
+  if(!db||!h||Date.now()-h.at>12*3600e3)return;
+  try{
+    const s=(await R(h.code+"/state").once("value")).val();if(!s||s.phase==="closed")return;
+    box.innerHTML=`<div class="row"><div class="grow"><b>Tienes una sala abierta: ${esc(h.code)}</b> · ${esc(h.title||"")}<div class="muted" style="font-size:.85rem">${s.phase==="lobby"?"En sala de espera":s.phase==="end"?"Juego terminado (podio)":"Va en la pregunta "+(s.idx+1)}</div></div><button class="lime" id="rsGo">Reanudar</button><button class="ghost sm" id="rsNo">Descartar</button></div>`;
+    box.classList.remove("hide");
+    $("rsGo").onclick=()=>hostResume(h.code);
+    $("rsNo").onclick=()=>{ls.set("quizul_host",null);box.classList.add("hide")};
+  }catch(e){}
+}
+function setState(st){H.state=st;R(H.code+"/state").set(st);renderHost()}
+function joinURL(){const u=new URL(location.href);u.searchParams.set("sala",H.code);u.hash="";return u.toString()}
+function renderHost(){
+  const st=H.state,S=$("hStage");clearInterval(H.tick);
+  if(st.phase==="lobby")return renderLobby();
+  const q=H.quiz.questions[st.idx];
+  if(st.phase==="question"){
+    S.innerHTML=`<div class="muted" style="color:#c9d3dc">Pregunta ${st.idx+1} de ${H.quiz.questions.length}${q.p==2?" · <b style='color:var(--lime)'>DOBLE PUNTOS</b>":""}</div>
+      <div class="qtitle">${esc(q.q)}</div>
+      <div class="mid"><div class="timer" id="hT">${q.t}</div><div class="cnt"><b id="hN">0</b>respuestas</div></div>
+      <div class="agrid">${q.o.map((o,j)=>`<div class="ans k${j}">${SH[j]}<span>${esc(o)}</span></div>`).join("")}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:.8rem"><button class="lime sm" id="hSkip">Terminar tiempo</button></div>`;
+    $("hSkip").onclick=reveal;
+    if(H.ansOff)H.ansOff();
+    const ref=R(`${H.code}/answers/${st.idx}`);const cb=s=>{H.answers=s.val()||{};const n=Object.keys(H.answers).length;$("hN")&&($("hN").textContent=n);
+      const tot=Object.keys(H.players).length;if(tot&&n>=tot)reveal();};
+    ref.on("value",cb);H.ansOff=()=>ref.off("value",cb);
+    let last=-1;
+    H.tick=setInterval(()=>{
+      if(!st.startedAt)return;const left=Math.max(0,Math.ceil((st.startedAt+q.t*1000-now())/1000));
+      if($("hT"))$("hT").textContent=left;
+      if(left!==last&&left<=5&&left>0)beep(880,.07);last=left;
+      if(left<=0)reveal();
+    },200);
+    return;
+  }
+  if(st.phase==="reveal"){
+    const counts=q.o.map(()=>0);Object.values(H.answers).forEach(a=>{if(a.a!=null&&counts[a.a]!=null)counts[a.a]++});
+    const mx=Math.max(1,...counts);
+    S.innerHTML=`<div class="qtitle">${esc(q.q)}</div>
+      <div class="dist">${counts.map((n,j)=>`<div class="dcol"><div class="n">${n}${q.c.includes(j)?" ✓":""}</div><div class="b k${j}" style="height:${Math.round(n/mx*150)+6}px"></div><div style="margin-top:.3rem">${SH[j]}</div></div>`).join("")}</div>
+      <div class="agrid">${q.o.map((o,j)=>`<div class="ans k${j} ${q.c.includes(j)?"":"dim"}">${SH[j]}<span>${esc(o)}</span>${q.c.includes(j)?'<span class="ok">✔</span>':""}</div>`).join("")}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:1rem"><button class="lime" id="hNext">Siguiente</button></div>`;
+    $("hNext").onclick=()=>setState({phase:"board",idx:st.idx});
+    return;
+  }
+  if(st.phase==="board"){
+    const last=st.idx>=H.quiz.questions.length-1;
+    const rank=ranked();
+    S.innerHTML=`<h1 class="center">Marcador</h1><div class="board">${rank.slice(0,5).map((p,i)=>`<div class="brow" style="animation-delay:${i*.08}s"><span>${i+1}</span><span class="sp">${esc(p.name)}</span>${p.lastPts?`<small>+${p.lastPts}</small>`:""}${p.streak>=2?`<span title="Racha">🔥${p.streak}</span>`:""}<span>${p.score}</span></div>`).join("")||'<p class="center">Sin jugadores.</p>'}</div>
+      <div class="row" style="justify-content:flex-end"><button class="lime" id="hNext">${last?"Ver podio":"Siguiente pregunta"}</button></div>`;
+    $("hNext").onclick=()=>last?setState({phase:"end",idx:st.idx}):startQ(st.idx+1);
+    return;
+  }
+  if(st.phase==="end"){
+    const rank=ranked();fanfare();
+    const pod=[1,0,2].map(i=>rank[i]?`<div class="pod"><div class="nm">${esc(rank[i].name)}</div><div>${rank[i].score} pts</div><div class="blk" style="height:${[170,120,90][i]}px">${i+1}</div></div>`:"").join("");
+    S.innerHTML=`<h1 class="center">¡Podio!</h1><div class="podium">${pod}</div>
+      <div class="row" style="justify-content:center;margin-bottom:1rem"><button class="lime" id="hPdf">Reporte PDF</button><button class="lime" id="hCsv">Resultados (CSV)</button><button class="ghost" style="color:#fff;border-color:#fff" id="hAgain">Jugar otra vez</button></div>
+      <table><tr><th>#</th><th>Jugador</th><th>Puntos</th><th>Aciertos</th></tr>${rank.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${p.score}</td><td>${p.correct||0}/${H.quiz.questions.length}</td></tr>`).join("")}</table>`;
+    $("hCsv").onclick=downloadCSV;$("hPdf").onclick=async()=>pdfReport((await R(H.code).once("value")).val(),H.code);$("hAgain").onclick=()=>hostCreate(H.quiz);
+  }
+}
+function renderLobby(){
+  const ps=Object.entries(H.players);
+  $("hStage").innerHTML=`<div class="lobby"><div class="codebox"><div class="muted">Entra en esta página y escribe</div><div class="c">${H.code}</div><div id="qr"></div><div class="muted" style="font-size:.75rem;max-width:240px;overflow-wrap:anywhere">${esc(joinURL())}</div></div>
+    <div><h1>${esc(H.quiz.title)}</h1><div style="font-size:1.3rem"><b>${ps.length}</b> jugador${ps.length===1?"":"es"} conectados</div>
+    <div class="chips">${ps.map(([id,p])=>`<span class="chip" title="Clic para sacar" data-kick="${id}">${esc(p.name)}</span>`).join("")}</div>
+    <div class="row" style="margin-top:1.5rem"><button class="lime" id="hStart" ${ps.length?"":"disabled"}>Comenzar ▶</button><span class="muted" style="color:#c9d3dc">${H.quiz.questions.length} preguntas</span></div></div></div>`;
+  try{if(window.QRCode)new QRCode($("qr"),{text:joinURL(),width:180,height:180,colorDark:"#1C2B3A"})}catch(e){}
+  $("hStart").onclick=()=>startQ(0);
+  $("hStage").querySelectorAll("[data-kick]").forEach(c=>c.onclick=()=>{if(confirm(`¿Sacar a ${c.textContent}?`))R(`${H.code}/players/${c.dataset.kick}`).remove()});
+}
+function startQ(i){
+  H.answers={};H.revealing=false;
+  H.prevScores=Object.fromEntries(Object.entries(H.players).map(([k,p])=>[k,p.score||0]));
+  const st={phase:"question",idx:i,startedAt:now()+1500};// 1.5 s de gracia para que carguen los celulares
+  beep(520,.15,"triangle");setState(st);
+}
+async function reveal(){
+  if(H.revealing||H.state.phase!=="question")return;H.revealing=true;clearInterval(H.tick);if(H.ansOff){H.ansOff();H.ansOff=null}
+  const st=H.state,q=H.quiz.questions[st.idx];
+  const snap=await R(`${H.code}/answers/${st.idx}`).once("value");H.answers=snap.val()||{};
+  const upd={};
+  for(const [id,p] of Object.entries(H.players)){
+    const a=H.answers[id];const ok=!!a&&isCorrect(q,a.a);
+    const streak=ok?(p.streak||0)+1:0;const pts=a?scoreFor(q,a.t,ok,streak):0;
+    Object.assign(p,{score:(p.score||0)+pts,streak,lastPts:pts,lastOk:ok,answered:!!a,correct:(p.correct||0)+(ok?1:0)});
+    p.hist=p.hist||{};p.hist[st.idx]=a?(a.a+1):0;
+    upd[`players/${id}/score`]=p.score;upd[`players/${id}/streak`]=streak;upd[`players/${id}/lastPts`]=pts;
+    upd[`players/${id}/lastOk`]=ok;upd[`players/${id}/answered`]=!!a;upd[`players/${id}/correct`]=p.correct;upd[`players/${id}/hist/${st.idx}`]=p.hist[st.idx];
+  }
+  // posiciones
+  const rank=Object.entries(H.players).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
+  rank.forEach(([id],i)=>upd[`players/${id}/rank`]=i+1);
+  upd.state={phase:"reveal",idx:st.idx};
+  await R(H.code).update(upd);
+  beep(330,.3,"sawtooth",.05);
+  H.state=upd.state;renderHost();
+}
+const ranked=()=>Object.values(H.players).map(p=>({...p,score:p.score||0})).sort((a,b)=>b.score-a.score);
+function downloadCSV(){
+  const qs=H.quiz.questions,L="ABCD";
+  const rows=[["Posición","Jugador","Puntos","Aciertos",...qs.map((_,i)=>"P"+(i+1))]];
+  ranked().forEach((p,i)=>rows.push([i+1,p.name,p.score,p.correct||0,...qs.map((q,k)=>{const v=p.hist?.[k];return v?L[v-1]+(q.c.includes(v-1)?" ✓":" ✗"):"—"})]));
+  rows.push([]);qs.forEach((q,i)=>rows.push(["P"+(i+1),q.q,"Correcta: "+q.c.map(c=>L[c]+") "+q.o[c]).join(" / ")]));
+  const csv="﻿"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`QuizUL_${H.code}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+$("hExit").onclick=async()=>{
+  if(!confirm("¿Cerrar la sala? Los jugadores ya no podrán seguir."))return;
+  detachHost();try{await R(H.code+"/state").set({phase:"closed",idx:-1})}catch(e){}
+  ls.set("quizul_host",null);$("resumeBox").classList.add("hide");renderList();show("vHome");
+};
+
+/* ======================================================
+   JUGADOR
+   ====================================================== */
+const P={code:null,id:null,me:null,quiz:null,state:null,offs:[]};
+const cleanCode=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5);
+$("jCode").oninput=e=>e.target.value=cleanCode(e.target.value);
+$("jName").onkeydown=e=>{if(e.key==="Enter")$("jBtn").click()};
+$("jBtn").onclick=async()=>{
+  const err=m=>{$("jErr").textContent=m;$("jErr").classList.remove("hide")};$("jErr").classList.add("hide");
+  if(!db)return err("No hay conexión en línea.");
+  const code=cleanCode($("jCode").value),name=$("jName").value.trim().replace(/\s+/g," ");
+  if(code.length!==5)return err("El código tiene 5 caracteres.");
+  if(!name)return err("Escribe tu nombre.");
+  $("jBtn").disabled=true;
+  try{
+    const s=await R(code).once("value");const room=s.val();
+    if(!room)return err("No existe una sala con ese código.");
+    if(room.state?.phase==="closed"||room.state?.phase==="end")return err("Ese juego ya terminó.");
+    const saved=ls.get("quizul_player",{});let id=saved.code===code?saved.id:null;
+    const taken=Object.entries(room.players||{}).some(([k,p])=>k!==id&&p.name.toLowerCase()===name.toLowerCase());
+    if(taken)return err("Ese nombre ya está en uso en esta sala.");
+    if(!id||!room.players?.[id]){id=id||rid(10);await R(`${code}/players/${id}`).set({name,score:0,streak:0,joined:TS()})}
+    else await R(`${code}/players/${id}/name`).set(name);
+    ls.set("quizul_player",{code,id,name});
+    enterPlay(code,id,normQuiz(room.quiz));
+  }catch(e){err("Error al entrar: "+e.message)}finally{$("jBtn").disabled=false}
+};
+function enterPlay(code,id,quiz){
+  P.offs.forEach(f=>f());P.offs=[];Object.assign(P,{code,id,quiz,me:null,state:null});
+  show("vPlay");
+  const meRef=R(`${code}/players/${id}`),stRef=R(`${code}/state`);
+  const mcb=s=>{const v=s.val();if(!v&&P.me){P.me=null;$("pStage").innerHTML='<div class="big">Saliste de la sala</div><p><button class="lime" onclick="location.reload()">Volver</button></p>';return}P.me=v;if(v){$("pName").textContent=v.name;$("pScore").textContent=v.score||0}renderPlay()};
+  const scb=s=>{P.state=s.val();const st=P.state;
+    if(st&&st.phase==="question"&&pAnsweredIdx!==st.idx)
+      R(`${code}/answers/${st.idx}/${id}`).once("value").then(a=>{if(a.exists()&&P.state&&P.state.idx===st.idx){pAnsweredIdx=st.idx;renderPlay()}});
+    renderPlay()};
+  meRef.on("value",mcb);stRef.on("value",scb);
+  P.offs.push(()=>meRef.off("value",mcb),()=>stRef.off("value",scb));
+}
+let pTick=null,pAnsweredIdx=-1;
+$("pLeave").onclick=()=>{
+  if(!confirm("¿Salir del juego?"))return;
+  const {code,id}=P;P.offs.forEach(f=>f());P.offs=[];clearInterval(pTick);
+  if(P.state&&P.state.phase==="lobby")R(`${code}/players/${id}`).remove();
+  ls.set("quizul_player",{name:P.me&&P.me.name});$("pStage").dataset.key="";show("vHome");
+};
+async function autoRejoin(){
+  const sv=ls.get("quizul_player",{});if(!db||!sv.code||!sv.id)return;
+  if(urlCode&&urlCode!==sv.code)return;
+  try{
+    const room=(await R(sv.code).once("value")).val();
+    if(!room||!room.players||!room.players[sv.id]||["closed","end"].includes(room.state&&room.state.phase))return;
+    enterPlay(sv.code,sv.id,normQuiz(room.quiz));
+  }catch(e){}
+}
+function renderPlay(){
+  const st=P.state,S=$("pStage"),me=P.me;if(!st||!me)return;clearInterval(pTick);
+  const key=st.phase+":"+st.idx+":"+(st.phase==="question"&&pAnsweredIdx===st.idx?"a":"");
+  if(S.dataset.key===key&&st.phase!=="board")return;S.dataset.key=key;
+  const q=P.quiz.questions[st.idx];
+  if(st.phase==="lobby"){S.innerHTML=`<div class="big">¡Ya estás dentro!</div><p>Mira tu nombre en la pantalla.<br>Espera a que empiece el juego.</p>`;return}
+  if(st.phase==="closed"){S.innerHTML=`<div class="big">La sala se cerró</div>`;return}
+  if(st.phase==="question"){
+    if(pAnsweredIdx===st.idx){S.innerHTML=`<div class="big">Respuesta enviada</div><p>¿Fuiste el más rápido?</p>`;return}
+    S.style.padding="0";
+    S.innerHTML=`<div class="pq">${esc(q.q)}<div id="pT" class="muted" style="color:#c9d3dc"></div></div><div class="pgrid">${q.o.map((o,j)=>`<button class="pbtn k${j}" data-a="${j}">${SH[j]}<span>${esc(o)}</span></button>`).join("")}</div>`;
+    const btns=[...S.querySelectorAll(".pbtn")];btns.forEach(b=>b.disabled=true);
+    pTick=setInterval(()=>{const n=now();
+      if(n<st.startedAt){$("pT").textContent="Prepárate…";return}
+      btns.forEach(b=>b.disabled=false);
+      const left=Math.max(0,Math.ceil((st.startedAt+q.t*1000-n)/1000));$("pT").textContent=left+" s";
+      if(left<=0){clearInterval(pTick);btns.forEach(b=>b.disabled=true);$("pT").textContent="¡Tiempo!"}
+    },150);
+    S.querySelector(".pgrid").onclick=async e=>{
+      const b=e.target.closest(".pbtn");if(!b||b.disabled)return;btns.forEach(x=>x.disabled=true);
+      const t=Math.max(0,now()-st.startedAt);pAnsweredIdx=st.idx;
+      try{await R(`${P.code}/answers/${st.idx}/${P.id}`).set({a:+b.dataset.a,t})}catch(_){}
+      renderPlay();
+    };
+    return;
+  }
+  S.style.padding="";
+  if(st.phase==="reveal"||st.phase==="board"){
+    const pl=S.closest(".pl");
+    if(!me.answered){S.innerHTML=`<div class="big">⏱ Sin respuesta</div><p>Lugar ${me.rank||"–"}</p>`;return}
+    S.innerHTML=me.lastOk?`<div class="big">✔ ¡Correcto!</div><p style="font-size:1.4rem">+${me.lastPts}</p>${me.streak>=2?`<p>🔥 Racha de ${me.streak}</p>`:""}<p>Vas en el lugar <b>${me.rank||"–"}</b></p>`
+      :`<div class="big">✖ Incorrecto</div><p>Respuesta correcta: <b>${q.c.map(c=>esc(q.o[c])).join(" / ")}</b></p><p>Vas en el lugar <b>${me.rank||"–"}</b></p>`;
+    return;
+  }
+  if(st.phase==="end"){
+    const r=me.rank||"–";S.innerHTML=`<div class="big">${r===1?"🏆 ¡Ganaste!":r<=3?"🥇 ¡Al podio!":"¡Buen juego!"}</div><p style="font-size:1.3rem">Lugar <b>${r}</b> · ${me.score||0} puntos</p><p>${me.correct||0} de ${P.quiz.questions.length} aciertos</p>`;
+  }
+}
+
+/* ======================================================
+   REPORTE PDF
+   ====================================================== */
+function pdfReport(room,code){
+  const J=window.jspdf;if(!J||!J.jsPDF)return alert("No se pudo cargar la librería de PDF (cdnjs.cloudflare.com).");
+  const quiz=normQuiz(room.quiz),qs=quiz.questions,A=room.answers||{},st=room.state||{},L="ABCD";
+  const played=st.phase==="end"?qs.length:Math.max(0,(st.idx||0)+(["reveal","board"].includes(st.phase)?1:0));
+  const ps=Object.entries(room.players||{}).map(([id,p])=>({id,...p,score:p.score||0})).sort((a,b)=>b.score-a.score);
+  const N=ps.length;
+  const QS=qs.slice(0,played).map((q,i)=>{const ans=A[i]||{},counts=q.o.map(()=>0);let resp=0,ok=0,ts=0;
+    ps.forEach(p=>{const a=ans[p.id];if(!a)return;resp++;if(counts[a.a]!=null)counts[a.a]++;if(q.c.includes(a.a)){ok++;ts+=a.t||0}});
+    return{i,q,counts,resp,ok,pct:N?ok/N:0,avg:ok?ts/ok/1000:null}});
+  const PR=ps.map(p=>{let ok=0,no=0;const cells=QS.map(s=>{const a=(A[s.i]||{})[p.id];if(!a){no++;return{t:"-",c:null}}const c=s.q.c.includes(a.a);if(c)ok++;return{t:L[a.a]||"?",c}});return{p,ok,no,cells}});
+  const pc=x=>Math.round(x*100)+"%";
+  const avgOk=PR.length&&QS.length?PR.reduce((s,r)=>s+r.ok,0)/(PR.length*QS.length):0;
+  const avgPts=N?Math.round(ps.reduce((s,p)=>s+p.score,0)/N):0;
+  const navy=[28,43,58],lime=[224,252,0],green=[214,240,214],red=[250,214,214],yellow=[252,240,200];
+  const doc=new J.jsPDF({unit:"pt",format:"letter"}),W=doc.internal.pageSize.getWidth(),Hh=doc.internal.pageSize.getHeight();
+  const fecha=new Date(room.created||Date.now()).toLocaleString("es-MX",{dateStyle:"long",timeStyle:"short"});
+  doc.setFillColor(...navy);doc.rect(0,0,W,92,"F");
+  doc.setFont("helvetica","bold");doc.setTextColor(...lime);doc.setFontSize(20);doc.text("Quiz UL · Reporte de resultados",40,38);
+  doc.setTextColor(255);doc.setFontSize(13);doc.text(doc.splitTextToSize(quiz.title,W-80)[0],40,60);
+  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(`Biblioteca Universidad de la Libertad · Sala ${code} · ${fecha}`,40,78);
+  const kp=[["Jugadores",String(N)],["Preguntas jugadas",`${played} de ${qs.length}`],["Aciertos promedio",pc(avgOk)],["Puntaje promedio",String(avgPts)]];
+  const bw=(W-80-30)/4;kp.forEach(([k,v],i)=>{const x=40+i*(bw+10);doc.setFillColor(243,245,242);doc.roundedRect(x,108,bw,52,6,6,"F");
+    doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text(v,x+10,132);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(k,x+10,150)});
+  let y=182;
+  if(ps.length){doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("Podio: "+ps.slice(0,3).map((p,i)=>`${i+1}. ${p.name} (${p.score})`).join("    "),40,y);y+=16}
+  const sec=t=>{let yy=doc.lastAutoTable?doc.lastAutoTable.finalY+26:y+8;if(yy>Hh-90){doc.addPage();yy=50}
+    doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(...navy);doc.text(t,40,yy);return yy+8};
+  const base={theme:"grid",margin:{left:40,right:40,bottom:40},headStyles:{fillColor:navy,textColor:lime,fontStyle:"bold"},styles:{fontSize:9,cellPadding:4,textColor:navy}};
+  const colorPct=(cell,p)=>{cell.styles.fillColor=p>=.7?green:p>=.4?yellow:red};
+  doc.autoTable({...base,startY:sec("Resultados por alumno"),head:[["#","Alumno","Puntos","Aciertos","% aciertos","Sin responder"]],
+    body:PR.map((r,i)=>[i+1,r.p.name,r.p.score,`${r.ok} de ${QS.length}`,QS.length?pc(r.ok/QS.length):"-",r.no]),
+    didParseCell:d=>{if(d.section==="body"&&d.column.index===4&&QS.length)colorPct(d.cell,PR[d.row.index].ok/QS.length)}});
+  if(!QS.length){doc.setFontSize(10);doc.text("No se jugó ninguna pregunta.",40,doc.lastAutoTable.finalY+24)}
+  else{
+    doc.autoTable({...base,startY:sec("Resultados por pregunta"),head:[["#","Pregunta","Respuesta correcta","Respondieron","% aciertos","Tiempo prom."]],
+      columnStyles:{1:{cellWidth:200}},
+      body:QS.map(s=>[s.i+1,s.q.q,s.q.c.map(c=>L[c]+") "+s.q.o[c]).join(" / "),`${s.resp} de ${N}`,pc(s.pct),s.avg==null?"-":s.avg.toFixed(1)+" s"]),
+      didParseCell:d=>{if(d.section==="body"&&d.column.index===4)colorPct(d.cell,QS[d.row.index].pct)}});
+    const hard=[...QS].sort((a,b)=>a.pct-b.pct).slice(0,3);
+    let yy=sec("Preguntas más difíciles (para repasar)");doc.setFont("helvetica","normal");doc.setFontSize(9.5);
+    hard.forEach(s=>{const lines=doc.splitTextToSize(`P${s.i+1} · ${pc(s.pct)} de aciertos — ${s.q.q}  (Correcta: ${s.q.c.map(c=>s.q.o[c]).join(" / ")})`,W-90);
+      yy+=8;if(yy+lines.length*12>Hh-50){doc.addPage();yy=50}doc.text(lines,48,yy+4);yy+=lines.length*12});
+    doc.lastAutoTable.finalY=yy;
+    const drows=[],dmeta=[];
+    QS.forEach(s=>s.q.o.forEach((o,j)=>{drows.push([j?"":"P"+(s.i+1),L[j]+") "+o,s.counts[j],s.resp?pc(s.counts[j]/s.resp):"-",s.q.c.includes(j)?"Correcta":""]);dmeta.push(s.q.c.includes(j))}));
+    doc.autoTable({...base,startY:sec("Distribución de respuestas"),head:[["Pregunta","Opción","Votos","% de quienes respondieron",""]],body:drows,
+      didParseCell:d=>{if(d.section==="body"&&dmeta[d.row.index]&&d.column.index>0){d.cell.styles.fillColor=green;d.cell.styles.fontStyle="bold"}}});
+    doc.autoTable({...base,startY:sec("Respuestas de cada alumno (verde = correcta, rojo = incorrecta, - = sin respuesta)"),
+      head:[["Alumno",...QS.map(s=>"P"+(s.i+1))]],body:PR.map(r=>[r.p.name,...r.cells.map(c=>c.t)]),
+      styles:{...base.styles,fontSize:8,halign:"center"},columnStyles:{0:{halign:"left",cellWidth:110}},horizontalPageBreak:true,horizontalPageBreakRepeat:0,
+      didParseCell:d=>{if(d.section==="body"&&d.column.index>0){const c=PR[d.row.index].cells[d.column.index-1];if(c&&c.c!=null)d.cell.styles.fillColor=c.c?green:red}}});
+  }
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(120);
+    doc.text(`Quiz UL · Sala ${code}`,40,Hh-20);doc.text(`Página ${i} de ${n}`,W-40,Hh-20,{align:"right"})}
+  doc.save(`QuizUL_Reporte_${code}.pdf`);
+}
+
+/* ---------- arranque ---------- */
+renderList();
+const urlCode=cleanCode(new URL(location.href).searchParams.get("sala"));
+if(urlCode){$("jCode").value=urlCode;const sv=ls.get("quizul_player",{});if(sv.name)$("jName").value=sv.name;setTimeout(()=>$("jName").focus(),50)}
+startBank();checkResume();autoRejoin();
+})();
+</script>
+</body>
+</html>
